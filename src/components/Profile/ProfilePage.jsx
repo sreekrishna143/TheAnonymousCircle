@@ -8,13 +8,19 @@ const ProfilePage = ({
   posts, 
   onUpdateProfile, 
   setCurrentPage,
-  onDeletePost
+  onDeletePost,
+  deletingPosts = [],
+  viewUser = null // optional: when viewing another user's profile
 }) => {
   const [showEditModal, setShowEditModal] = useState(false);
   const [activeTab, setActiveTab] = useState('posts');
 
+  // Profile being displayed: either the viewed user (from search) or the logged-in currentUser
+  const profileUser = viewUser || currentUser;
+  const isOwnProfile = profileUser.id === currentUser.id;
+
   const userPosts = posts.filter(post => 
-    post.userId === currentUser.id || post.authorEmail === currentUser.email
+    post.userId === profileUser.id || post.authorEmail === profileUser.email
   );
   const isFollowing = (userId) => (currentUser.following || []).includes(userId);
 
@@ -37,46 +43,47 @@ const ProfilePage = ({
 
         {/* Profile Info */}
         <div className="px-6 pb-6">
-          <div className="flex items-end justify-between -mt-16 mb-4">
+            <div className="flex items-end justify-between -mt-16 mb-4">
             <div className="relative">
               <img
-                src={currentUser.avatar}
-                alt={currentUser.displayName}
+                  src={profileUser.avatar}
+                  alt={profileUser.displayName}
                 className="w-32 h-32 rounded-full border-4 border-white shadow-lg"
               />
               <button className="absolute bottom-2 right-2 bg-purple-600 text-white p-2 rounded-full hover:bg-purple-700 transition-colors">
                 <Camera className="w-4 h-4" />
               </button>
             </div>
-            
-            <button
-              onClick={() => setShowEditModal(true)}
-              className="bg-purple-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-purple-700 transition-colors flex items-center space-x-2"
-            >
-              <Edit className="w-4 h-4" />
-              <span>Edit Profile</span>
-            </button>
+            {isOwnProfile && (
+              <button
+                onClick={() => setShowEditModal(true)}
+                className="bg-purple-600 text-white px-6 py-2 rounded-full font-semibold hover:bg-purple-700 transition-colors flex items-center space-x-2"
+              >
+                <Edit className="w-4 h-4" />
+                <span>Edit Profile</span>
+              </button>
+            )}
           </div>
 
           <div className="mb-4">
             <h1 className="text-2xl font-bold text-gray-900 mb-1">
-              {currentUser.displayName}
+              {profileUser.displayName}
             </h1>
-            <p className="text-gray-500 mb-3">@{currentUser.username}</p>
+            <p className="text-gray-500 mb-3">@{profileUser.username}</p>
             
-            {currentUser.bio && (
-              <p className="text-gray-700 mb-3">{currentUser.bio}</p>
+            {profileUser.bio && (
+              <p className="text-gray-700 mb-3">{profileUser.bio}</p>
             )}
 
             <div className="flex flex-wrap items-center gap-4 text-sm text-gray-500 mb-4">
-              {currentUser.location && (
+              {profileUser.location && (
                 <div className="flex items-center space-x-1">
                   <MapPin className="w-4 h-4" />
-                  <span>{currentUser.location}</span>
+                  <span>{profileUser.location}</span>
                 </div>
               )}
               
-              {currentUser.website && (
+              {profileUser.website && (
                 <div className="flex items-center space-x-1">
                   <Link className="w-4 h-4" />
                   <a
@@ -85,15 +92,15 @@ const ProfilePage = ({
                     rel="noopener noreferrer"
                     className="text-purple-600 hover:text-purple-700"
                   >
-                    {currentUser.website}
+                    {profileUser.website}
                   </a>
                 </div>
               )}
               
-              {currentUser.joinDate && (
+              {profileUser.joinDate && (
                 <div className="flex items-center space-x-1">
                   <Calendar className="w-4 h-4" />
-                  <span>Joined {currentUser.joinDate}</span>
+                  <span>Joined {profileUser.joinDate}</span>
                 </div>
               )}
             </div>
@@ -101,13 +108,13 @@ const ProfilePage = ({
             <div className="flex items-center space-x-6 text-sm">
               <div>
                 <span className="font-semibold text-gray-900">
-                  {(currentUser.following || []).length}
+                  {(profileUser.following || []).length}
                 </span>
                 <span className="text-gray-500 ml-1">Following</span>
               </div>
               <div>
                 <span className="font-semibold text-gray-900">
-                  {currentUser.followers || 0}
+                  {(profileUser.followers || []).length}
                 </span>
                 <span className="text-gray-500 ml-1">Followers</span>
               </div>
@@ -154,30 +161,39 @@ const ProfilePage = ({
                   <div key={post.id} className="border-b border-gray-100 pb-6 last:border-b-0">
                     <div className="flex space-x-3">
                       <img
-                        src={currentUser.avatar}
-                        alt={currentUser.displayName}
+                        src={profileUser.avatar}
+                        alt={profileUser.displayName}
                         className="w-10 h-10 rounded-full"
                       />
                       <div className="flex-1">
-                        <div className="flex items-center space-x-2 mb-2">
+                                  <div className="flex items-center space-x-2 mb-2">
                           <h3 className="font-semibold text-gray-900">
-                            {currentUser.displayName}
+                            {profileUser.displayName}
                           </h3>
                           <span className="text-gray-500 text-sm">
-                            @{currentUser.username} • {post.timestamp}
+                            @{profileUser.username} • {post.timestamp}
                           </span>
                           <div className="flex-1"></div>
-                          <button
-                            className="p-1 hover:bg-red-50 rounded-full text-red-600 hover:text-red-700 transition-colors"
-                            title="Delete post"
-                            onClick={() => {
-                              if (window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
-                                onDeletePost(post.id);
-                              }
-                            }}
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                                    <button
+                                      className={`p-1 rounded-full text-red-600 transition-colors ${ (post && post.id) && (typeof deletingPosts !== 'undefined' && deletingPosts.includes(post.id) ) ? 'opacity-60 cursor-not-allowed' : 'hover:bg-red-50 hover:text-red-700'}`}
+                                      title="Delete post"
+                                      disabled={ (post && post.id) && (typeof deletingPosts !== 'undefined' && deletingPosts.includes(post.id)) }
+                                      onClick={() => {
+                                        if ((post && post.id) && (typeof deletingPosts !== 'undefined' && deletingPosts.includes(post.id))) return;
+                                        if (window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
+                                          onDeletePost(post.id);
+                                        }
+                                      }}
+                                    >
+                                      { (post && post.id) && (typeof deletingPosts !== 'undefined' && deletingPosts.includes(post.id)) ? (
+                                        <svg className="w-4 h-4 animate-spin text-red-600" viewBox="0 0 24 24">
+                                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle>
+                                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                                        </svg>
+                                      ) : (
+                                        <Trash2 className="w-4 h-4" />
+                                      )}
+                                    </button>
                         </div>
                         <p className="text-gray-700 mb-2">{post.content}</p>
                         {post.hashtags && post.hashtags.length > 0 && (
@@ -204,8 +220,8 @@ const ProfilePage = ({
                                   className="w-full h-auto max-h-48 object-cover cursor-pointer hover:opacity-95 transition-opacity"
                                   onClick={() => {
                                     const newWindow = window.open();
-                                    const mediaSrc = post.mediaData.startsWith('data:') ? post.mediaData : `data:${post.mediaType};base64,${post.mediaData}`;
-                                    newWindow.document.write(`<img src="${mediaSrc}" style="max-width:100%;height:auto;" />`);
+                                    const mediaSrc = post.mediaData.startsWith('data:') ? post.mediaData : 'data:' + post.mediaType + ';base64,' + post.mediaData;
+                                    newWindow.document.write('<img src="' + mediaSrc + '" style="max-width:100%;height:auto;" />');
                                   }}
                                   onError={(e) => {
                                     console.error('Image load error:', e);
@@ -241,7 +257,7 @@ const ProfilePage = ({
                                       className="w-full h-auto max-h-48 object-cover cursor-pointer hover:opacity-95 transition-opacity"
                                       onClick={() => {
                                         const newWindow = window.open();
-                                        newWindow.document.write(`<img src="${mediaUrl}" style="max-width:100%;height:auto;" />`);
+                                        newWindow.document.write('<img src="' + mediaUrl + '" style="max-width:100%;height:auto;" />');
                                       }}
                                       onError={(e) => {
                                         console.error('Image load error:', e);
@@ -266,7 +282,7 @@ const ProfilePage = ({
                                       className="w-full h-auto max-h-48 object-cover cursor-pointer hover:opacity-95 transition-opacity"
                                       onClick={() => {
                                         const newWindow = window.open();
-                                        newWindow.document.write(`<img src="${mediaUrl}" style="max-width:100%;height:auto;" />`);
+                                        newWindow.document.write('<img src="' + mediaUrl + '" style="max-width:100%;height:auto;" />');
                                       }}
                                       onError={(e) => {
                                         console.error('Image load error:', e);

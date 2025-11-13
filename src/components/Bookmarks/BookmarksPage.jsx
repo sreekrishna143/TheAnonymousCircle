@@ -8,7 +8,8 @@ const BookmarksPage = ({
   onLikePost, 
   onBookmarkPost,
   bookmarkedPosts,
-  onDeletePost
+  onDeletePost,
+  deletingPosts = []
 }) => {
   const getUserById = (userId) => {
     return users.find(user => user.id === userId);
@@ -57,15 +58,24 @@ const BookmarksPage = ({
                   
                   {author.email === currentUser.email ? (
                     <button
-                      className="p-2 hover:bg-red-50 rounded-full text-red-600 hover:text-red-700 transition-colors"
+                      className={`p-2 rounded-full text-red-600 transition-colors ${deletingPosts.includes(post.id) ? 'opacity-60 cursor-not-allowed' : 'hover:bg-red-50 hover:text-red-700'}`}
                       title="Delete post"
+                      disabled={deletingPosts.includes(post.id)}
                       onClick={() => {
+                        if (deletingPosts.includes(post.id)) return;
                         if (window.confirm('Are you sure you want to delete this post? This action cannot be undone.')) {
                           onDeletePost(post.id);
                         }
                       }}
                     >
-                      <Trash2 className="w-4 h-4" />
+                      {deletingPosts.includes(post.id) ? (
+                        <svg className="w-4 h-4 animate-spin text-red-600" viewBox="0 0 24 24">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none"></circle>
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                        </svg>
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
                     </button>
                   ) : (
                     <button className="p-2 hover:bg-gray-100 rounded-full">
@@ -104,8 +114,8 @@ const BookmarksPage = ({
                           className="w-full h-auto max-h-96 object-cover cursor-pointer hover:opacity-95 transition-opacity"
                           onClick={() => {
                             const newWindow = window.open();
-                            const mediaSrc = post.mediaData.startsWith('data:') ? post.mediaData : `data:${post.mediaType};base64,${post.mediaData}`;
-                            newWindow.document.write(`<img src="${mediaSrc}" style="max-width:100%;height:auto;" />`);
+                            const mediaSrc = post.mediaData.startsWith('data:') ? post.mediaData : 'data:' + post.mediaType + ';base64,' + post.mediaData;
+                            newWindow.document.write('<img src="' + mediaSrc + '" style="max-width:100%;height:auto;" />');
                           }}
                         />
                       ) : post.mediaType && post.mediaType.startsWith('video') ? (
@@ -133,7 +143,8 @@ const BookmarksPage = ({
                               className="w-full h-auto max-h-96 object-cover cursor-pointer hover:opacity-95 transition-opacity"
                               onClick={() => {
                                 const newWindow = window.open();
-                                newWindow.document.write(`<img src="${typeof media === 'string' ? media : media.url}" style="max-width:100%;height:auto;" />`);
+                                const src = typeof media === 'string' ? media : media.url;
+                                newWindow.document.write('<img src="' + src + '" style="max-width:100%;height:auto;" />');
                               }}
                             />
                           ) : (

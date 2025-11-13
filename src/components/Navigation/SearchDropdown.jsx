@@ -4,9 +4,10 @@ import { Search, User, Hash, FileText, X } from 'lucide-react';
 const SearchDropdown = ({ 
   searchQuery, 
   setSearchQuery, 
-  users, 
-  posts, 
+  users = [], 
+  posts = [], 
   setCurrentPage, 
+  setViewingUser,
   onClose 
 }) => {
   const [results, setResults] = useState({
@@ -25,19 +26,19 @@ const SearchDropdown = ({
     
     // Search users
     const userResults = users.filter(user => 
-      user.displayName.toLowerCase().includes(query) ||
-      user.username.toLowerCase().includes(query) ||
-      user.bio.toLowerCase().includes(query)
+      (user.displayName || '').toLowerCase().includes(query) ||
+      (user.username || '').toLowerCase().includes(query) ||
+      (user.bio || '').toLowerCase().includes(query)
     ).slice(0, 5);
 
     // Search posts
     const postResults = posts.filter(post => 
-      post.content.toLowerCase().includes(query) ||
-      post.hashtags.some(tag => tag.toLowerCase().includes(query))
+      (post.content || '').toLowerCase().includes(query) ||
+      ((post.hashtags || []).some ? (post.hashtags || []).some(tag => (tag || '').toLowerCase().includes(query)) : false)
     ).slice(0, 5);
 
     // Extract hashtags
-    const allHashtags = posts.flatMap(post => post.hashtags);
+  const allHashtags = posts.flatMap(post => post.hashtags || []);
     const hashtagResults = [...new Set(allHashtags)]
       .filter(tag => tag.toLowerCase().includes(query))
       .slice(0, 5);
@@ -50,6 +51,8 @@ const SearchDropdown = ({
   }, [searchQuery, users, posts]);
 
   const handleUserClick = (user) => {
+    // Set the viewed profile, then navigate to profile page
+    if (setViewingUser) setViewingUser(user);
     setCurrentPage('profile');
     onClose();
   };

@@ -13,6 +13,7 @@ const Navbar = ({
   users, 
   posts, 
   onLogout 
+  , setViewingUser
 }) => {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showSearch, setShowSearch] = useState(false);
@@ -72,6 +73,7 @@ const Navbar = ({
               users={users}
               posts={posts}
               setCurrentPage={setCurrentPage}
+              setViewingUser={setViewingUser}
               onClose={() => setShowSearch(false)}
             />
           )}

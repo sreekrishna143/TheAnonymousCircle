@@ -1,4 +1,4 @@
-const API_BASE_URL = 'http://localhost:8081/api';
+const API_BASE_URL = (import.meta.env && import.meta.env.VITE_API_URL) || 'http://localhost:8081/api';
 
 // Get auth token from localStorage
 const getAuthToken = () => {
@@ -30,10 +30,13 @@ const apiRequest = async (url, options = {}) => {
   };
 
   try {
-    const response = await fetch(`${API_BASE_URL}${url}`, config);
+    const fullUrl = `${API_BASE_URL}${url}`;
+    console.log('[API] Request', config.method, fullUrl);
+    const response = await fetch(fullUrl, config);
     
     if (!response.ok) {
       const errorText = await response.text();
+      console.error('[API] Non-OK response', response.status, fullUrl, errorText);
       throw new Error(errorText || `HTTP error! status: ${response.status}`);
     }
 
@@ -106,9 +109,15 @@ export const authAPI = {
 
 // Posts API
 export const postsAPI = {
-  getAllPosts: async () => {
+  getAllPosts: async ({ limit, page, summary } = {}) => {
     try {
-      return await apiRequest('/posts');
+      let qs = '';
+      if (limit) qs += `?limit=${limit}`;
+      if (page) qs += `${qs ? '&' : '?'}page=${page}`;
+      if (summary) qs += `${qs ? '&' : '?'}summary=true`;
+      const result = await apiRequest(`/posts${qs}`);
+      console.log('[postsAPI] getAllPosts result:', Array.isArray(result) ? result.length : typeof result, result && result.slice ? result.slice(0,3) : result);
+      return result;
     } catch (error) {
       console.error('Failed to fetch posts:', error);
       return [];
@@ -261,6 +270,16 @@ export const usersAPI = {
 
   getUserByEmail: async (email) => {
     return await apiRequest(`/users/email/${encodeURIComponent(email)}`);
+  },
+  // Bookmark endpoints
+  bookmarkPost: async (postId) => {
+    return await apiRequest(`/users/bookmark/${postId}`, { method: 'POST' });
+  },
+  unbookmarkPost: async (postId) => {
+    return await apiRequest(`/users/bookmark/${postId}`, { method: 'DELETE' });
+  },
+  getBookmarks: async () => {
+    return await apiRequest('/users/bookmarks');
   },
 };
 

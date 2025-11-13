@@ -1,19 +1,16 @@
 # Social Media Platform
 
 A full-stack social media app:
-- Frontend: React (Vite), Tailwind, served via Nginx in Docker
+- Frontend: React (Vite), Tailwind
 - Backend: Spring Boot (Java 17), MySQL
 
-## Run locally with Docker Compose
+## Run locally
 
-- docker compose up -d
-- Frontend: http://localhost:3000
-- Backend: http://localhost:8081
+- Frontend (development):
+	- Install dependencies: `npm install`
+	- Start dev server: `npm run dev` (Vite)
 
-## Environment
-
-- MySQL service is named `db` inside the Compose network
-- Backend reads SPRING_DATASOURCE_* from docker-compose.yml
+- Backend: located in the `backend/` folder (Spring Boot). Start with your preferred Java tooling (Maven/Gradle).
 
 ## CI/CD
 

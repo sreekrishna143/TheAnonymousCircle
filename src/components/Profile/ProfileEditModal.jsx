@@ -37,13 +37,30 @@ const ProfileEditModal = ({ currentUser, onUpdateProfile, onClose }) => {
     setIsLoading(true);
 
     try {
-      await onUpdateProfile({
+      // call update but guard against long network hangs by racing with a timeout
+      const updatePromise = onUpdateProfile({
         ...formData,
         avatar
       });
+
+      // wait at most 10 seconds for the backend update — app already applied optimistic update
+      await Promise.race([
+        updatePromise,
+        new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), 10000))
+      ]);
+      // if resolved within timeout, close modal normally
       onClose();
     } catch (error) {
-      console.error('Failed to update profile:', error);
+      console.error('Failed to update profile (or timed out):', error);
+      // close modal anyway — frontend state was updated optimistically
+      onClose();
+      if (error && error.message === 'timeout') {
+        // inform the user without blocking UI
+        try {
+          // eslint-disable-next-line no-alert
+          alert('Saving is taking too long. Your changes were applied locally and will be synced when the server is reachable.');
+        } catch (e) {}
+      }
     } finally {
       setIsLoading(false);
     }

@@ -77,17 +77,20 @@ const SignupPage = ({ onSignup, switchToLogin }) => {
 
     // Simulate signup (in real app, this would be an API call)
     try {
+      // trim inputs before sending
+      const payload = {
+        username: formData.username ? formData.username.trim() : '',
+        displayName: formData.displayName ? formData.displayName.trim() : '',
+        email: formData.email ? formData.email.trim() : '',
+        password: formData.password
+      };
+
       const response = await fetch('http://localhost:8081/api/auth/signup', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json'
         },
-        body: JSON.stringify({
-          username: formData.username,
-          displayName: formData.displayName,
-          email: formData.email,
-          password: formData.password
-        })
+        body: JSON.stringify(payload)
       });
       
       if (response.ok) {
@@ -95,7 +98,15 @@ const SignupPage = ({ onSignup, switchToLogin }) => {
         onSignup(userData);
       } else {
         const errorData = await response.json();
-        setErrors({ general: errorData.message || 'Registration failed' });
+        const msg = errorData.message || 'Registration failed';
+        // Attach server-side duplicate messages to the related field when possible
+        if (/username/i.test(msg) || /Username/i.test(msg) || /handle/i.test(msg)) {
+          setErrors({ username: msg });
+        } else if (/email/i.test(msg) || /Email/i.test(msg)) {
+          setErrors({ email: msg });
+        } else {
+          setErrors({ general: msg });
+        }
       }
       setIsLoading(false);
     } catch (error) {
